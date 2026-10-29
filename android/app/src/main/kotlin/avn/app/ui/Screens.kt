@@ -342,7 +342,9 @@ private fun DebugScreen(deps: UiDeps) {
     var forcedOffline by remember { mutableStateOf(deps.connectivity.forcedOffline) }
 
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        Button(onClick = { deps.wakeWord.trigger() }) { Text("Fake wake word") }
+        if (BuildConfig.DEBUG) {
+            Button(onClick = { deps.wakeWord.trigger() }) { Text("Fake wake word") }
+        }
 
         OutlinedTextField(
             value = transcript,
