@@ -5,7 +5,7 @@ Each decision is also a row in the Notion "Technical Decisions" database. Record
 | ID | Question | Options | Due | Status |
 | --- | --- | --- | --- | --- |
 | TD-001 | Detector licence | YOLO nano (AGPL: accept and release compatibly) vs an Apache-licensed detector | Before week 3 | Resolved: AGPL accepted; source is public + weights SHA-256-fetched, not committed; see NOTICE.md |
-| TD-002 | Wake word library | openWakeWord vs Porcupine custom keyword | Before week 3 | Open |
+| TD-002 | Wake word library | openWakeWord vs Porcupine custom keyword | Before week 3 | Decided: openWakeWord on the app's ONNX Runtime (Porcupine needs a validated AccessKey and its free use is no longer assured); on-phone false-trigger numbers to follow; see `TD-002-wake-word-library.md` |
 | TD-004 | Screenshot method | MediaProjection (per-session consent) vs AccessibilityService.takeScreenshot | Week 3 | Open: desk research in `TD-004-screenshot-path.md`, proposes takeScreenshot; device test pending |
 | TD-005 | Backend authentication | Per-install `X-API-Key` vs other schemes | Gate 1 | Decided: per-install key, 401/429 rules (contract 1.2.1); see `TD-005-backend-auth.md` |
 | TD-006 | Text destinations in `/route` (WS20-03) | Backend resolves text (e.g. "nearest pharmacy") inside the Maps proxy vs coordinates only | Gate 1 | Decided: backend resolves text server-side, `destination` stays a free string; see `TD-006-text-destinations.md` |
