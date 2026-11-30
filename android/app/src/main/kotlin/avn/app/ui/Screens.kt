@@ -236,7 +236,12 @@ private fun OnboardingScreen(deps: UiDeps) {
                     Button(
                         enabled = !granted,
                         onClick = {
-                            deps.say(access.label)
+                            // WS17-01: accessibility needs spoken steps (and "restricted settings" when sideloaded).
+                            val guidance = when (access) {
+                                Access.ACCESSIBILITY -> deps.permissions.accessibilityGuidance()
+                                else -> null
+                            }
+                            deps.say(guidance ?: access.label)
                             val permission = access.permission
                             if (permission != null) {
                                 pending = access
