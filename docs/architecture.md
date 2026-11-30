@@ -23,6 +23,140 @@ Assumptions:
 - Scope freeze is end of week 2 (spec said month 1; 3 months needs it earlier). No new features after Gate 3.
 - English is the demo language; Arabic is stretch, as the spec states.
 
+## As built on `develop` (Gate 1 status, 30 Nov 2026)
+
+The sections below are the **plan**. This section records **what exists on `develop`** at the Gate 1
+close-out, the values the code actually runs with, and the decisions taken since the plan was
+written (WS29-03). Where they disagree, this section and the linked files win. Update it at every gate.
+
+### Decisions taken
+
+| ID | Decision | Status | Record |
+| --- | --- | --- | --- |
+| TD-001 | Detector licence: AGPL YOLO accepted; source public, weights fetched by SHA-256, never committed | Resolved | `decisions/TD-001-yolov8n-reference-model.md`, `NOTICE.md` |
+| TD-002 | Wake-word library (openWakeWord vs Porcupine) | **Open** (no decision file) | Boda, WS11-02 |
+| TD-003 | On-device vs cloud STT | Open | WS12-03 |
+| TD-004 | Screenshot path: `AccessibilityService.takeScreenshot` proposed | Open, device test pending | `decisions/TD-004-screenshot-path.md` |
+| TD-005 | Backend auth: per-install `X-API-Key`, 401/429 envelopes, contract 1.2.1 | Decided (implementation WS22-04) | `decisions/TD-005-backend-auth.md` |
+| TD-006 | `/route` resolves text destinations ("nearest pharmacy") on the backend | Decided, implemented (PR #48) | `decisions/TD-006-text-destinations.md` |
+| TD-007 | Third tested app for screen reading | Open | WS17-10 |
+| TD-008 | Transcript schema (contract minor 1.1.0) | Proposed | `decisions/TD-008-transcript-schema.md` |
+| TD-009 | OCR on demand (capture, then read), never continuous | Decided | `decisions/TD-009-on-demand-ocr-workflow.md` |
+| TD-010 | 19 failure fixtures + mock `X-Mock-Scenario` values | Decided | `decisions/TD-010-failure-fixtures.md` |
+| TD-011 | Transcript `is_final` optional, absent means true | Decided | `decisions/TD-011-transcript-is-final.md` |
+
+Contract: `docs/api-contract.md` v1.1.0 **frozen**, hash-locked in `contracts/contract.lock.json` and
+checked on every PR by `scripts/check_contract_drift.py`.
+
+### Detector as built (differs from the plan's "YOLO nano")
+
+- General hazards: **YOLO11m, INT8 (dynamic), stock COCO**, ONNX Runtime on the phone CPU
+  (`models/manifest.json`, `config/detector.json`). Car, bus, truck, motorcycle and bicycle are
+  merged into one `transportation` class in software.
+- Potholes: a second single-class YOLOv8n model; both run through `CompositeDetector`.
+- Measured: self-computed mAP50 0.74 on COCO val2017 for the app's 7 classes
+  (`computer_vision/eval/map_eval_report.md`). Latency on an ARM64 **emulator** CPU: about
+  194 ms/frame for one detector under LiteRT and about 333 ms for both ONNX detectors combined
+  (`android/docs/perf/detector-latency.md`), against a 30-70 ms target. **No physical phone
+  measurement exists yet**; this is the largest open risk for Gate 2.
+
+### Pipelines as built
+
+Solid boxes are real code on `develop`; dashed boxes are bound to their fake by default
+(`REAL_SEAMS`, see `docs/integration-ladder.md`).
+
+**Physical (camera to speech).** Proven end to end on fakes by `Rung1CameraToSpeechTest` (Gate 1).
+
+```mermaid
+flowchart LR
+  F["CameraXFrameSource<br/>VideoFileFrameSource"] --> P[FramePreprocessor]
+  P --> D["CompositeDetector<br/>YOLO11m INT8 + pothole"]
+  D --> PP["DetectionPostprocessor<br/>classMap, per-class conf, NMS"]
+  PP --> T["IouTracker<br/>BoxSmoother, MotionEstimator"]
+  T --> E["TrackEventBuilder<br/>SideEstimator, DistanceBander"]
+  E -->|Event| ENG
+  subgraph ENG [":engine PriorityEngine (AppPriorityEngine)"]
+    I[EventIntake] --> R[RiskScorer] --> C[CooldownGate / dedup] --> Q[InterruptRules + SpeechQueue]
+  end
+  Q --> S["SpeechOutput"]:::fake
+  Q --> L[(decision log / alert log)]
+  classDef fake stroke-dasharray: 5 5
+```
+
+**Voice.** Rule parser and navigation action are real; wake word, STT and TTS are fakes.
+
+```mermaid
+flowchart LR
+  W["WakeWord (TD-002 open)"]:::fake --> STT["SttEngine"]:::fake
+  STT -->|Transcript| IR["RuleIntentRouter<br/>RuleIntentParser"]
+  IR -->|ActionPlan| AR["NavigationActionRouter"]
+  IR -. no rule match .-> API["/intent (mock backend)"]
+  AR --> ENG[":engine"] --> S["SpeechOutput"]:::fake
+  classDef fake stroke-dasharray: 5 5
+```
+
+**Digital (screen and notifications).** Fixtures, contracts and the cloud client exist; the screen
+reader, capture and notification source on the phone are fakes.
+
+```mermaid
+flowchart LR
+  A11Y["ScreenReader<br/>(AccessibilityService: guidance + read-only guard)"]:::fake --> N[TextNormalizer]
+  N --> LAD["Screen ladder: tree, then OCR, then cloud"]
+  CAP["ScreenCapture (TD-004)"]:::fake --> LAD
+  LAD --> SS["ApiScreenSummaryClient<br/>/screen/summarize"]
+  NS["NotificationSource<br/>(no text in events or logs)"]:::fake --> ENG[":engine"]
+  LAD --> ENG --> S["SpeechOutput"]:::fake
+  classDef fake stroke-dasharray: 5 5
+```
+
+### Local vs cloud as built
+
+| Runs on the phone, offline | Needs the backend |
+| --- | --- |
+| Detection, tracking, side and band, engine, alert log, OCR (ML Kit Latin), rule intents, navigation on a loaded route, haptics | `/describe`, `/ask`, `/screen/summarize`, `/intent` (mock provider until WS15-07), `/route` (Google Maps, live only with `MOCK_MODE=false`), `/faces/*`, `/sos` |
+
+Backend: FastAPI, 9 endpoints only, `MOCK_MODE` + `X-Mock-Scenario`, per-endpoint time budgets
+(describe/ask/screen 4 s, intent/route 3 s, faces_enroll/sos 2 s, faces_match 1.5 s), 413 above
+600 kB. Database: plain-SQL migrations in `backend/app/db/` (0001: users, known_people, settings,
+request_history, event_log), PostgreSQL 16 in Docker, SQLite in tests.
+
+### Calibrated values the code runs with (all `PROPOSED`, to be tuned in WS16-15)
+
+| Where | Value |
+| --- | --- |
+| `engine/config/risk.json` | base: vehicle_approaching 95, obstacle_ahead 60, person_close 55, info types 20, sos_countdown 100; band weight near 1.0 / medium 0.7 / far 0.3; side weight center 1.0 / left-right 0.85; approach bonus x1.1 |
+| `engine/config/engine.json` | Critical >= 80 (and confidence >= 0.6), Warning >= 45; min confidence 0.35 (person, vehicle 0.40); persistence 2 hits in 1.5 s; crowd = 4 keys in 3 s raises the floor to 60 |
+| `engine/config/cooldowns.json` | Critical 3 s, Warning 8 s, Info 30 s per key |
+| `engine/config/queue.json` | depth 3; Warning expires after 3 s, Info after 10 s |
+| `app/config/bands.json` | near/medium by box height and bottom-edge ratio, per class (person, vehicle, chair, default) |
+| `app/config/tracker.json` | match IoU 0.30; lost after 8 frames or 1.5 s; approach = growth x1.35 (x1.65 while walking) over >= 5 observations and >= 350 ms |
+| `app/config/postprocess.json` | spec labels person, transportation, bench, chair, fire hydrant, stop sign, parking meter, pothole; NMS IoU 0.5 |
+
+**Known gap (found by Rung 1, for WS16-15 before Gate 2):** risk multiplies by detection
+confidence, so `person_close` at near/left scores about 42 and `chair_approach` about 38, both
+below the Warning threshold of 45. With the current values a person or chair close to the user is
+held as Info and not announced while walking. Only an approaching vehicle reaches Warning and
+Critical.
+
+### Hard limits and the test that enforces each
+
+| Limit | Enforced by |
+| --- | --- |
+| Only the engine speaks | `Rung1CameraToSpeechTest.nothingOutsideTheEngineCallsSpeak` |
+| Hazards are near/medium/far, never metres | `contracts/` enums, `tests/fixtures/contract_invalid`, `event_log` CHECK constraint |
+| No content in logs (frames, audio, screen and notification text, embeddings) | `JsonLinesLogger` key deny-list, `NotificationSourceContractTest`; backend rule 8 (`backend/CLAUDE.md`) |
+| No content columns in the database | `backend/tests/test_db_migrations.py::test_no_content_columns` |
+| Screen access is read-only (no click, type or gesture) | `AccessibilityServiceGuidanceTest.theAppNeverClicksTypesOrInjectsGestures` |
+| No face image committed; embeddings only | `FaceEmbedderContractTest.noFaceImageIsCommitted` |
+| Frozen contract | `scripts/check_contract_drift.py` (CI "Contracts" job) |
+| Every seam swappable without changing callers | `AllFakesGraphTest`, `HiltGraphTest` |
+
+### Reports and evidence
+
+`docs/gates/g1-check.md` · `docs/integration-ladder.md` · `android/docs/perf/detector-latency.md` ·
+`computer_vision/eval/map_eval_report.md` · `computer_vision/eval/mot17_iou_tracker_report.md` ·
+`docs/face-model-spike.md` · `docs/demo-script.md` · `docs/permissions-guide.md`
+
 ## 1. Complete project understanding
 
 The product is an Android voice assistant for blind and low-vision users that sees through the phone camera, reads the phone screen, navigates by voice and sends an SOS, with no need to look at a screen. It is a research prototype and assistive aid: not a medical device, not a white-cane replacement, no traffic-safety guarantee.
