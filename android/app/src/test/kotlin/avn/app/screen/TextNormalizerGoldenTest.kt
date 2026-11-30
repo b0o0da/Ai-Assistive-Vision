@@ -21,7 +21,7 @@ class TextNormalizerGoldenTest {
     @Test
     fun goldenOutputsMatchOnAllFixtures() {
         val files = dir.listFiles { f -> f.extension == "json" }!!.sortedBy { it.name }
-        assertEquals(5, files.size)
+        assertEquals(7, files.size)
         val table = StringBuilder("| fixture | node texts in (before) | spoken lines out (after) |\n|---|---|---|\n")
         for (f in files) {
             val root = json.parseToJsonElement(f.readText()).jsonObject

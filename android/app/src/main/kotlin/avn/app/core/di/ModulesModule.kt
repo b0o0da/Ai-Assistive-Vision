@@ -49,8 +49,10 @@ import avn.app.vision.CompositeDetector
 import avn.app.vision.Detector
 import avn.app.vision.DetectorConfig
 import avn.app.vision.EventBuilder
+import avn.app.vision.FaceEmbedder
 import avn.app.vision.FakeDetector
 import avn.app.vision.FakeEventBuilder
+import avn.app.vision.FakeFaceEmbedder
 import avn.app.vision.FakeMotionEstimator
 import avn.app.vision.FakeOcrEngine
 import avn.app.vision.FakeTracker
@@ -91,6 +93,8 @@ import kotlinx.coroutines.SupervisorJob
 /**
  * The one place each seam is bound. Camera, detector, and tracker use real implementations in
  * the normal debug build; set `-Pavn.realSeams=` to force their fakes for isolated tests.
+ * Which seams are real comes from one injected [RealSeams] value ([SeamsModule]), so a Hilt test can
+ * replace it (for example with every seam fake) without touching any caller.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -134,17 +138,18 @@ abstract class ModulesModule {
     companion object {
         @Provides
         @Singleton
-        fun frameSource(fake: FakeFrameSource, real: CameraXFrameSource): FrameSource =
-            if ("camera" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun frameSource(seams: RealSeams, fake: FakeFrameSource, real: CameraXFrameSource): FrameSource =
+            if ("camera" in seams) real else fake
 
         @Provides
         @Singleton
         fun detector(
+            seams: RealSeams,
             @ApplicationContext context: Context,
             log: JsonLinesLogger,
             perf: PerfLogger,
             fake: FakeDetector
-        ): Detector = if ("detector" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) {
+        ): Detector = if ("detector" in seams) {
             // Two separate checkpoints, two disjoint class sets -- see CompositeDetector and
             // DetectorConfig.DEFAULT/POTHOLE_DEFAULT's doc comments for why.
             // WS05-07: spec-label filter, per-class thresholds and NMS on the combined output.
@@ -167,8 +172,8 @@ abstract class ModulesModule {
 
         @Provides
         @Singleton
-        fun tracker(perf: PerfLogger, motion: MotionEstimator, fake: FakeTracker): Tracker =
-            if ("tracker" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) {
+        fun tracker(seams: RealSeams, perf: PerfLogger, motion: MotionEstimator, fake: FakeTracker): Tracker =
+            if ("tracker" in seams) {
                 IouTracker(isUserMoving = motion::isWalking, perf = perf)
             } else {
                 fake
@@ -177,27 +182,26 @@ abstract class ModulesModule {
         /** Same seam as [tracker]: WS-06 ships [Track] production and [Event] building together. */
         @Provides
         @Singleton
-        fun eventBuilder(fake: FakeEventBuilder): EventBuilder =
-            if ("tracker" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) {
-                TrackEventBuilder()
-            } else {
-                fake
-            }
+        fun eventBuilder(seams: RealSeams, fake: FakeEventBuilder): EventBuilder = if ("tracker" in seams) {
+            TrackEventBuilder()
+        } else {
+            fake
+        }
 
         @Provides
         @Singleton
-        fun locationSource(fake: FakeLocationSource, real: FusedLocationSource): LocationSource =
-            if ("location" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun locationSource(seams: RealSeams, fake: FakeLocationSource, real: FusedLocationSource): LocationSource =
+            if ("location" in seams) real else fake
 
         @Provides
         @Singleton
-        fun navigation(fake: FakeNavigation, real: BackendNavigation): Navigation =
-            if ("navigation" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun navigation(seams: RealSeams, fake: FakeNavigation, real: BackendNavigation): Navigation =
+            if ("navigation" in seams) real else fake
 
         @Provides
         @Singleton
-        fun hapticCues(fake: FakeHapticCues, real: VibratorHapticCues): HapticCues =
-            if ("haptics" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun hapticCues(seams: RealSeams, fake: FakeHapticCues, real: VibratorHapticCues): HapticCues =
+            if ("haptics" in seams) real else fake
 
         /**
          * `NavigationActionRouter` only handles `PlanStep.NAVIGATE`; every other step is a no-op
@@ -206,29 +210,47 @@ abstract class ModulesModule {
          */
         @Provides
         @Singleton
-        fun actionRouter(fake: FakeActionRouter, real: NavigationActionRouter): ActionRouter =
-            if ("action_router" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun actionRouter(seams: RealSeams, fake: FakeActionRouter, real: NavigationActionRouter): ActionRouter =
+            if ("action_router" in seams) real else fake
 
         @Provides
         @Singleton
-        fun motionEstimator(fake: FakeMotionEstimator, real: AccelerometerMotionEstimator): MotionEstimator =
-            if ("motion" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun motionEstimator(
+            seams: RealSeams,
+            fake: FakeMotionEstimator,
+            real: AccelerometerMotionEstimator
+        ): MotionEstimator = if ("motion" in seams) real else fake
 
         /** WS07-03. Real engine = ML Kit bundled Latin model, on-device and offline. */
         @Provides
         @Singleton
-        fun ocrEngine(fake: FakeOcrEngine, log: JsonLinesLogger, perf: PerfLogger): OcrEngine =
-            if ("ocr" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) {
+        fun ocrEngine(seams: RealSeams, fake: FakeOcrEngine, log: JsonLinesLogger, perf: PerfLogger): OcrEngine =
+            if ("ocr" in seams) {
                 MlKitOcrEngine(MlKitTextRecognizer(), log, perf)
             } else {
                 fake
             }
 
+        /**
+         * WS08-02. Fake by default. There is no real embedder yet (MobileFaceNet waits for a licensed
+         * weight file, docs/face-model-spike.md), so "faces" in REAL_SEAMS falls back to the fake and
+         * logs it instead of failing the whole graph (rule 5).
+         */
+        @Provides
+        @Singleton
+        fun faceEmbedder(seams: RealSeams, fake: FakeFaceEmbedder, log: JsonLinesLogger): FaceEmbedder {
+            if ("faces" in seams) log.log("faces", "real_embedder_unavailable")
+            return fake
+        }
+
         /** WS18-02. Real client talks to `/screen/summarize` (mock backend first); fake echoes the tree text. */
         @Provides
         @Singleton
-        fun screenSummaryClient(fake: FakeScreenSummaryClient, real: ApiScreenSummaryClient): ScreenSummaryClient =
-            if ("screen_summary" in BuildConfig.REAL_SEAMS.split(',').map(String::trim)) real else fake
+        fun screenSummaryClient(
+            seams: RealSeams,
+            fake: FakeScreenSummaryClient,
+            real: ApiScreenSummaryClient
+        ): ScreenSummaryClient = if ("screen_summary" in seams) real else fake
     }
 }
 
@@ -270,4 +292,12 @@ object DataModule {
     @Provides
     @Singleton
     fun consentGuard(consent: ConsentManager): ConsentGuard = ConsentGuard(consent)
+}
+
+/** Reads `-Pavn.realSeams` once (app/build.gradle.kts -> BuildConfig.REAL_SEAMS). Tests replace this module. */
+@Module
+@InstallIn(SingletonComponent::class)
+object SeamsModule {
+    @Provides
+    fun realSeams(): RealSeams = RealSeams.parse(BuildConfig.REAL_SEAMS)
 }

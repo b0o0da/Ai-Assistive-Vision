@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import avn.app.BuildConfig
 import avn.app.core.consent.ConsentScope
 import avn.app.core.permissions.Access
 import avn.app.core.service.AssistantService
@@ -48,7 +49,9 @@ import avn.engine.DecisionRecord
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-private val TABS = listOf("Onboarding", "Read text", "See objects", "Settings", "Alert log", "Debug")
+// WS03-02: the Debug tab drives the fakes (wake word, transcript, event injection); debug builds only.
+private val TABS = listOf("Onboarding", "Read text", "See objects", "Settings", "Alert log") +
+    if (BuildConfig.DEBUG) listOf("Debug") else emptyList()
 private val MOCK_SCENARIOS = listOf("ok", "timeout", "error", "empty")
 private val SETTING_FIELDS = listOf(
     SettingKeys.BACKEND_URL to "Backend URL",
@@ -73,7 +76,7 @@ fun AvnScreens(deps: UiDeps) {
             2 -> ObjectDetectionScreen(deps)
             3 -> SettingsScreen(deps)
             4 -> AlertLogScreen(deps)
-            else -> DebugScreen(deps)
+            5 -> DebugScreen(deps)
         }
     }
 }
@@ -230,7 +233,12 @@ private fun OnboardingScreen(deps: UiDeps) {
                     Button(
                         enabled = !granted,
                         onClick = {
-                            deps.say(access.label)
+                            // WS17-01: accessibility needs spoken steps (and "restricted settings" when sideloaded).
+                            val guidance = when (access) {
+                                Access.ACCESSIBILITY -> deps.permissions.accessibilityGuidance()
+                                else -> null
+                            }
+                            deps.say(guidance ?: access.label)
                             val permission = access.permission
                             if (permission != null) {
                                 pending = access

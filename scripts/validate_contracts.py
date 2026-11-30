@@ -23,6 +23,7 @@ SCHEMAS = ROOT / "contracts" / "schemas"
 FIXTURES = ROOT / "contracts" / "fixtures"
 INVALID = ROOT / "tests" / "fixtures" / "contract_invalid"
 DETECTIONS = ROOT / "tests" / "fixtures" / "detections"
+SCREENS = ROOT / "tests" / "fixtures" / "screens"
 BASE = "https://avn.local/contracts/"
 
 
@@ -99,8 +100,10 @@ def main() -> int:
 
     detection_count, detection_failures = check_detection_sequences()
     failures += detection_failures
+    screen_count, screen_failures = check_screen_snapshots(registry)
+    failures += screen_failures
 
-    total = len(index["fixtures"]) + len(negatives) + detection_count
+    total = len(index["fixtures"]) + len(negatives) + detection_count + screen_count
     print(f"\n{total} fixtures checked ({len(negatives)} must-reject), {failures} failure(s)")
     return 1 if failures else 0
 
@@ -129,6 +132,22 @@ def check_detection_sequences() -> tuple[int, int]:
             print(f"      {err}")
         failures += bool(errors)
     return len(index["sequences"]), failures
+
+
+def check_screen_snapshots(registry: Registry) -> tuple[int, int]:
+    """WS17-04: the `snapshot` of every tests/fixtures/screens golden file must be a valid
+    ScreenSnapshot, so the Kotlin FakeScreenReader and the backend see the same contract shape."""
+    validator = validator_for("android.schema.json#/$defs/ScreenSnapshot", registry)
+    paths = sorted(SCREENS.glob("*.json"))
+    failures = 0
+    for path in paths:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        errors = [f"{e.message} at /{'/'.join(map(str, e.path))}" for e in validator.iter_errors(doc.get("snapshot"))]
+        print(f"{'ok  ' if not errors else 'FAIL'} screens/{path.name}")
+        for err in errors:
+            print(f"      {err}")
+        failures += bool(errors)
+    return len(paths), failures
 
 
 if __name__ == "__main__":
