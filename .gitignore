@@ -9,6 +9,7 @@ google-services.json
 
 # --- Android / Gradle ---
 .gradle/
+android/.kotlin/
 build/
 captures/
 .externalNativeBuild/
