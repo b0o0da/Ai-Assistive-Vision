@@ -7,6 +7,8 @@ import avn.contracts.ScreenSnapshot
 import avn.contracts.ScreenType
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 enum class ScrollDirection { FORWARD, BACKWARD }
 
@@ -49,10 +51,33 @@ interface NotificationSource {
 
 @Singleton
 class FakeScreenReader @Inject constructor(private val log: JsonLinesLogger) : ScreenReader {
+    private val pending = ArrayDeque<ScreenSnapshot>()
+
+    /**
+     * WS17-04: queues [snapshots] (for example the `tests/fixtures/screens` files via
+     * [ScreenFixtures.parse]); each [snapshot] call returns the next one, then the empty screen.
+     */
+    @Synchronized
+    fun load(snapshots: List<ScreenSnapshot>) {
+        pending.addAll(snapshots)
+    }
+
     override suspend fun snapshot(): ScreenSnapshot {
         log.log("screen", "fake_snapshot")
-        return ScreenSnapshot("fake", ScreenType.OTHER, emptyList(), "", emptyList(), ScreenFlags(empty = true))
+        return synchronized(this) { pending.removeFirstOrNull() } ?: EMPTY
     }
+
+    private companion object {
+        val EMPTY = ScreenSnapshot("fake", ScreenType.OTHER, emptyList(), "", emptyList(), ScreenFlags(empty = true))
+    }
+}
+
+/** Reads the `snapshot` of a `tests/fixtures/screens` golden file. Throws on a broken file. */
+object ScreenFixtures {
+    fun parse(json: String): ScreenSnapshot = Json.decodeFromJsonElement(
+        ScreenSnapshot.serializer(),
+        Json.parseToJsonElement(json).jsonObject.getValue("snapshot")
+    )
 }
 
 @Singleton

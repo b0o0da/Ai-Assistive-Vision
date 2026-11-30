@@ -1,0 +1,103 @@
+{
+  "name": "mock_messaging_thread",
+  "description": "Mock messaging app (no real app): thread title, two messages with times; back icon dropped, input hint and Send button kept.",
+  "snapshot": {
+    "package": "avn.mock.messaging",
+    "screen_type": "chat_thread",
+    "nodes": [
+      {
+        "text": "",
+        "content_description": "Navigate up",
+        "view_id": null,
+        "class_name": "android.widget.ImageButton",
+        "clickable": true,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "Study group",
+        "content_description": null,
+        "view_id": "thread_title",
+        "class_name": "android.widget.TextView",
+        "clickable": false,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "Meeting moved to 3 pm",
+        "content_description": null,
+        "view_id": "message_text",
+        "class_name": "android.widget.TextView",
+        "clickable": false,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "10:42",
+        "content_description": null,
+        "view_id": "message_time",
+        "class_name": "android.widget.TextView",
+        "clickable": false,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "OK, see you there",
+        "content_description": null,
+        "view_id": "message_text",
+        "class_name": "android.widget.TextView",
+        "clickable": false,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "10:45",
+        "content_description": null,
+        "view_id": "message_time",
+        "class_name": "android.widget.TextView",
+        "clickable": false,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "",
+        "content_description": "Type a message",
+        "view_id": null,
+        "class_name": "android.widget.EditText",
+        "clickable": true,
+        "scrollable": false,
+        "is_password": false
+      },
+      {
+        "text": "",
+        "content_description": "Send",
+        "view_id": null,
+        "class_name": "android.widget.ImageButton",
+        "clickable": true,
+        "scrollable": false,
+        "is_password": false
+      }
+    ],
+    "text": "Study group. Meeting moved to 3 pm. OK, see you there.",
+    "clickable_labels": [
+      "Navigate up",
+      "Type a message",
+      "Send"
+    ],
+    "flags": {
+      "secure": false,
+      "empty": false,
+      "unlabeled": false,
+      "deny_listed": false
+    }
+  },
+  "expected": [
+    "Study group",
+    "Meeting moved to 3 pm",
+    "10:42",
+    "OK, see you there",
+    "10:45",
+    "Type a message",
+    "Send"
+  ]
+}
