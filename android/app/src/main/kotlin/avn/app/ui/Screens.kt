@@ -3,6 +3,7 @@ package avn.app.ui
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import avn.app.BuildConfig
 import avn.app.core.consent.ConsentScope
 import avn.app.core.permissions.Access
 import avn.app.core.service.AssistantService
@@ -43,10 +45,13 @@ import avn.app.data.SettingKeys
 import avn.app.vision.OcrCapture
 import avn.contracts.Event
 import avn.contracts.OcrResult
+import avn.engine.DecisionRecord
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-private val TABS = listOf("Onboarding", "Read text", "See objects", "Settings", "Alert log", "Debug")
+// WS03-02: the Debug tab drives the fakes (wake word, transcript, event injection); debug builds only.
+private val TABS = listOf("Onboarding", "Read text", "See objects", "Settings", "Alert log") +
+    if (BuildConfig.DEBUG) listOf("Debug") else emptyList()
 private val MOCK_SCENARIOS = listOf("ok", "timeout", "error", "empty")
 private val SETTING_FIELDS = listOf(
     SettingKeys.BACKEND_URL to "Backend URL",
@@ -59,7 +64,8 @@ private val SETTING_FIELDS = listOf(
 fun AvnScreens(deps: UiDeps) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-        Row {
+        // Six tabs do not fit a portrait phone; scroll sideways instead of wrapping or clipping.
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
             TABS.forEachIndexed { index, name ->
                 TextButton(onClick = { tab = index }, enabled = tab != index) { Text(name) }
             }
@@ -70,7 +76,7 @@ fun AvnScreens(deps: UiDeps) {
             2 -> ObjectDetectionScreen(deps)
             3 -> SettingsScreen(deps)
             4 -> AlertLogScreen(deps)
-            else -> DebugScreen(deps)
+            5 -> DebugScreen(deps)
         }
     }
 }
@@ -230,7 +236,12 @@ private fun OnboardingScreen(deps: UiDeps) {
                     Button(
                         enabled = !granted,
                         onClick = {
-                            deps.say(access.label)
+                            // WS17-01: accessibility needs spoken steps (and "restricted settings" when sideloaded).
+                            val guidance = when (access) {
+                                Access.ACCESSIBILITY -> deps.permissions.accessibilityGuidance()
+                                else -> null
+                            }
+                            deps.say(guidance ?: access.label)
                             val permission = access.permission
                             if (permission != null) {
                                 pending = access
@@ -305,14 +316,16 @@ private fun SettingsScreen(deps: UiDeps) {
 
 @Composable
 private fun AlertLogScreen(deps: UiDeps) {
+    val decisions by deps.priorityEngine.decisions.collectAsState()
     val rows by deps.alertLog.observeRecent(500).collectAsState(initial = emptyList())
-    if (rows.isEmpty()) {
-        Text("No alerts yet. The engine fills this in Phase 3.")
-    } else {
-        LazyColumn {
-            items(rows, key = { it.id }) { row ->
-                Text("${row.level} ${row.type} ${row.label}: ${row.decision} ${row.reason ?: ""}")
-            }
+    Text("Engine decisions (this session, newest first)", style = MaterialTheme.typography.titleMedium)
+    if (decisions.isEmpty() && rows.isEmpty()) {
+        Text("No decisions yet. Inject an event from the Debug tab, or use Read text / See objects.")
+    }
+    LazyColumn {
+        items(decisions.asReversed()) { record -> Text(alertLine(record)) }
+        items(rows, key = { it.id }) { row ->
+            Text("${row.level} ${row.type} ${row.label}: ${row.decision} ${row.reason ?: ""}")
         }
     }
 }
@@ -382,4 +395,13 @@ private fun DebugScreen(deps: UiDeps) {
         Text("Fake speaker (last ${spoken.size})", style = MaterialTheme.typography.titleMedium)
         spoken.forEach { Text("${it.level}: ${it.text}") }
     }
+}
+
+/** One Alert log line: level, what, where, then what the engine did and why. Never content text. */
+internal fun alertLine(r: DecisionRecord): String {
+    val what = listOfNotNull(r.label ?: r.type.name.lowercase(), r.side?.name?.lowercase(), r.band?.name?.lowercase())
+    val why = r.reason?.name?.lowercase() ?: r.note
+    val level = r.level?.name ?: "-"
+    val risk = r.risk?.let { " risk $it" } ?: ""
+    return "$level ${what.joinToString(" ")}$risk: ${r.decision.name.lowercase()}${why?.let { " ($it)" } ?: ""}"
 }

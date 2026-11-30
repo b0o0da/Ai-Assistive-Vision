@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import avn.app.screen.accessibility.AccessibilityGuidance
 import avn.app.screen.accessibility.AssistantAccessibilityService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -86,6 +87,21 @@ class PermissionManager @Inject constructor(@ApplicationContext private val cont
         else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
     }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /**
+     * WS17-01: null when the accessibility service is on, otherwise the spoken guidance, including
+     * the "restricted settings" step for sideloaded builds on Android 13+.
+     */
+    fun accessibilityGuidance(): String? =
+        AccessibilityGuidance.speech(isAccessibilityEnabled(), isSideloaded(), Build.VERSION.SDK_INT)
+
+    /** True unless a known app store installed us (our field-test APKs are sideloaded). */
+    private fun isSideloaded(): Boolean {
+        val installer = runCatching {
+            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+        }.getOrNull()
+        return installer !in APP_STORES
+    }
+
     private fun hasPermission(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -96,5 +112,9 @@ class PermissionManager @Inject constructor(@ApplicationContext private val cont
         ) ?: return false
         val mine = ComponentName(context, AssistantAccessibilityService::class.java)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == mine }
+    }
+
+    private companion object {
+        val APP_STORES = setOf("com.android.vending")
     }
 }
