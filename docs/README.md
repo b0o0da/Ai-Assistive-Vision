@@ -20,6 +20,7 @@ Rules: no secrets, personal data, face data or recordings in docs. Use the templ
 | [architecture.md](architecture.md) | Architecture, workstreams, scope tiers and the Notion blueprint |
 | [api-contract.md](api-contract.md) | Event and API contract and how to change it |
 | [branching.md](branching.md) | Branches, pull requests, review and commits |
+| [integration-ladder.md](integration-ladder.md) | Order of fake-to-real swaps, seam owners and the swap checklist |
 | [consent.md](consent.md) | The consent gate |
 | [decisions/README.md](decisions/README.md) | Technical Decisions log (TD-xxx) |
 | [demo-script.md](demo-script.md) | Demo script (acceptance test) |
