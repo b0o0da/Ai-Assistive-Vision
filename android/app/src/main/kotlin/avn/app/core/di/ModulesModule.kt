@@ -49,8 +49,10 @@ import avn.app.vision.CompositeDetector
 import avn.app.vision.Detector
 import avn.app.vision.DetectorConfig
 import avn.app.vision.EventBuilder
+import avn.app.vision.FaceEmbedder
 import avn.app.vision.FakeDetector
 import avn.app.vision.FakeEventBuilder
+import avn.app.vision.FakeFaceEmbedder
 import avn.app.vision.FakeMotionEstimator
 import avn.app.vision.FakeOcrEngine
 import avn.app.vision.FakeTracker
@@ -228,6 +230,18 @@ abstract class ModulesModule {
             } else {
                 fake
             }
+
+        /**
+         * WS08-02. Fake by default. There is no real embedder yet (MobileFaceNet waits for a licensed
+         * weight file, docs/face-model-spike.md), so "faces" in REAL_SEAMS falls back to the fake and
+         * logs it instead of failing the whole graph (rule 5).
+         */
+        @Provides
+        @Singleton
+        fun faceEmbedder(seams: RealSeams, fake: FakeFaceEmbedder, log: JsonLinesLogger): FaceEmbedder {
+            if ("faces" in seams) log.log("faces", "real_embedder_unavailable")
+            return fake
+        }
 
         /** WS18-02. Real client talks to `/screen/summarize` (mock backend first); fake echoes the tree text. */
         @Provides
