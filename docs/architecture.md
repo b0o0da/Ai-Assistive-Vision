@@ -34,7 +34,7 @@ written (WS29-03). Where they disagree, this section and the linked files win. U
 | ID | Decision | Status | Record |
 | --- | --- | --- | --- |
 | TD-001 | Detector licence: AGPL YOLO accepted; source public, weights fetched by SHA-256, never committed | Resolved | `decisions/TD-001-yolov8n-reference-model.md`, `NOTICE.md` |
-| TD-002 | Wake-word library (openWakeWord vs Porcupine) | **Open** (no decision file) | Boda, WS11-02 |
+| TD-002 | Wake-word library: openWakeWord on the app's ONNX Runtime | Decided (desk research), phone numbers pending | `decisions/TD-002-wake-word-library.md` |
 | TD-003 | On-device vs cloud STT | Open | WS12-03 |
 | TD-004 | Screenshot path: `AccessibilityService.takeScreenshot` proposed | Open, device test pending | `decisions/TD-004-screenshot-path.md` |
 | TD-005 | Backend auth: per-install `X-API-Key`, 401/429 envelopes, contract 1.2.1 | Decided (implementation WS22-04) | `decisions/TD-005-backend-auth.md` |
@@ -87,7 +87,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  W["WakeWord (TD-002 open)"]:::fake --> STT["SttEngine"]:::fake
+  W["WakeWord (TD-002: openWakeWord)"]:::fake --> STT["SttEngine"]:::fake
   STT -->|Transcript| IR["RuleIntentRouter<br/>RuleIntentParser"]
   IR -->|ActionPlan| AR["NavigationActionRouter"]
   IR -. no rule match .-> API["/intent (mock backend)"]
