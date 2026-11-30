@@ -10,7 +10,9 @@ import avn.app.screen.ScreenActions
 import avn.app.screen.ScreenAi
 import avn.app.screen.ScreenCapture
 import avn.app.screen.ScreenReader
+import avn.app.sos.SmsSender
 import avn.app.sos.Sos
+import avn.app.sos.SosLocationFixer
 import avn.app.vision.Detector
 import avn.app.vision.OcrEngine
 import avn.app.vision.Tracker
@@ -47,6 +49,8 @@ class ModuleRegistry @Inject constructor(
     val navigation: Navigation,
     val hapticCues: HapticCues,
     val sos: Sos,
+    val smsSender: SmsSender,
+    val sosLocationFixer: SosLocationFixer,
     val detectionPipeline: DetectionPipeline
 ) {
     val modules: Map<String, Any> = mapOf(
@@ -70,6 +74,8 @@ class ModuleRegistry @Inject constructor(
         "location" to locationSource,
         "navigation" to navigation,
         "haptics" to hapticCues,
-        "sos" to sos
+        "sos" to sos,
+        "sms" to smsSender,
+        "sos_location" to sosLocationFixer
     )
 }

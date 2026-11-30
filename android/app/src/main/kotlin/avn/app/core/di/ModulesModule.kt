@@ -42,8 +42,13 @@ import avn.app.screen.ScreenAi
 import avn.app.screen.ScreenCapture
 import avn.app.screen.ScreenReader
 import avn.app.screen.ScreenSummaryClient
+import avn.app.sos.FakeSmsSender
 import avn.app.sos.FakeSos
+import avn.app.sos.FakeSosLocationFixer
+import avn.app.sos.FusedLocationProvider
+import avn.app.sos.SmsSender
 import avn.app.sos.Sos
+import avn.app.sos.SosLocationFixer
 import avn.app.vision.AccelerometerMotionEstimator
 import avn.app.vision.CompositeDetector
 import avn.app.vision.Detector
@@ -242,6 +247,26 @@ abstract class ModulesModule {
             if ("faces" in seams) log.log("faces", "real_embedder_unavailable")
             return fake
         }
+
+        /**
+         * WS21-01. Fake by default. The real `SmsManager` sender is WS21-06; until it exists "sms" in
+         * REAL_SEAMS falls back to the fake and logs it, like [faceEmbedder].
+         */
+        @Provides
+        @Singleton
+        fun smsSender(seams: RealSeams, fake: FakeSmsSender, log: JsonLinesLogger): SmsSender {
+            if ("sms" in seams) log.log("sms", "real_sender_unavailable")
+            return fake
+        }
+
+        /** WS21-01/05. Same "location" seam as [locationSource]: the real fixer reads the bound [LocationSource]. */
+        @Provides
+        @Singleton
+        fun sosLocationFixer(
+            seams: RealSeams,
+            fake: FakeSosLocationFixer,
+            real: FusedLocationProvider
+        ): SosLocationFixer = if ("location" in seams) real else fake
 
         /** WS18-02. Real client talks to `/screen/summarize` (mock backend first); fake echoes the tree text. */
         @Provides
