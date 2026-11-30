@@ -5,7 +5,7 @@ WORKDIR /srv
 
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install . && useradd --create-home --uid 10001 avn
+RUN pip install ".[db]" && useradd --create-home --uid 10001 avn
 USER avn
 
 EXPOSE 8000
