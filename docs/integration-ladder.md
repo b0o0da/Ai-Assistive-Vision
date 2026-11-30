@@ -62,7 +62,7 @@ selected.
 | S10 | Screen capture -> screen AI | Image fixtures incl. secure and blank | Capture path from TD-004 | DI binding | Loay, Marwan | 6 |
 | S11 | Notifications -> engine (`NotificationSource`) | `FakeNotificationSource` | `NotificationListenerService` | DI binding | Loay, Marwan | 6 |
 | S12 | Location -> navigation (`LocationSource`) | `FakeLocationSource` (GPX replay) | Fused location | `REAL_SEAMS=location,navigation` | Mostafa O., Boda | 7 |
-| S13 | SOS -> SMS (`Sos`; `SmsSender` planned in WS21-01) | `FakeSos` (fake SMS sender in WS21-01) | `SmsManager`, allow-listed team numbers only | DI binding | Boda, Mostafa O. | 7 |
+| S13 | SOS -> SMS (`Sos`, `SmsSender`, `SosLocationFixer`) | `FakeSos`, `FakeSmsSender`, `FakeSosLocationFixer` (WS21-01) | `SmsManager`, allow-listed team numbers only (WS21-06); `FusedLocationProvider` | `REAL_SEAMS=sms,location` | Boda, Mostafa O. | 7 |
 | S14 | Backend -> database | SQLite in tests (`app/db/migrate.py`) | PostgreSQL 16 + pgvector | `DATABASE_URL` | Mahmoud, Mostafa S. | 5 |
 
 ## Swap checklist (copy into the swap PR)
