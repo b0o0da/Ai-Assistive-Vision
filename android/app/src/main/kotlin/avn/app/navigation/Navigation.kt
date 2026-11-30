@@ -37,6 +37,23 @@ interface Navigation {
  */
 @Singleton
 class FakeLocationSource @Inject constructor(private val log: JsonLinesLogger) : LocationSource {
+    /**
+     * Replay at [intervalMs] per fix instead of the default 2 s. [sleep] is the wait between fixes;
+     * tests pass a virtual one so a whole walk replays with no real waiting.
+     */
+    constructor(
+        log: JsonLinesLogger,
+        intervalMs: Long,
+        sleep: suspend (Long) -> Unit = { delay(it) }
+    ) : this(log) {
+        require(intervalMs > 0) { "replay interval must be positive" }
+        this.intervalMs = intervalMs
+        this.sleep = sleep
+    }
+
+    private var intervalMs: Long = REPLAY_INTERVAL_MS
+    private var sleep: suspend (Long) -> Unit = { delay(it) }
+
     private val fixes: List<LocationFix> by lazy {
         val text = FakeLocationSource::class.java.getResourceAsStream(GPX_RESOURCE_PATH)
             ?.bufferedReader()
@@ -44,7 +61,10 @@ class FakeLocationSource @Inject constructor(private val log: JsonLinesLogger) :
         text?.let { runCatching { GpxTrack.parse(it) }.getOrNull() }.orEmpty()
     }
 
-    /** One fix every [REPLAY_INTERVAL_MS] -- the same cadence [FusedLocationSource] requests real updates at. */
+    /**
+     * One fix every [intervalMs], in GPX order. The default [REPLAY_INTERVAL_MS] is the same cadence
+     * [FusedLocationSource] requests real updates at.
+     */
     override fun locations(): Flow<LocationFix> = flow {
         if (fixes.isEmpty()) {
             log.log("location", "fake_gpx_empty")
@@ -52,7 +72,7 @@ class FakeLocationSource @Inject constructor(private val log: JsonLinesLogger) :
         }
         for (fix in fixes) {
             emit(fix)
-            delay(REPLAY_INTERVAL_MS)
+            sleep(intervalMs)
         }
     }
 
@@ -64,7 +84,7 @@ class FakeLocationSource @Inject constructor(private val log: JsonLinesLogger) :
 
     companion object {
         private const val GPX_RESOURCE_PATH = "/routes/pharmacy_walk.gpx"
-        private const val REPLAY_INTERVAL_MS = GpxTrack.DEFAULT_INTERVAL_MS
+        const val REPLAY_INTERVAL_MS = GpxTrack.DEFAULT_INTERVAL_MS
     }
 }
 
