@@ -2,9 +2,12 @@ package avn.app.screen
 
 import android.graphics.Bitmap
 import avn.app.core.logging.JsonLinesLogger
+import avn.contracts.Event
+import avn.contracts.EventType
 import avn.contracts.ScreenFlags
 import avn.contracts.ScreenSnapshot
 import avn.contracts.ScreenType
+import avn.contracts.Source
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -16,8 +19,27 @@ enum class SummarySource { TREE, OCR, VLM }
 
 data class ScreenSummary(val text: String, val source: SummarySource)
 
-/** In memory only, never persisted. */
-data class AppNotification(val packageName: String, val sender: String, val text: String, val timestampMs: Long)
+/** In memory only, never persisted. [sender] and [text] are never logged or put in an [Event]. */
+data class AppNotification(val packageName: String, val sender: String, val text: String, val timestampMs: Long) {
+    /**
+     * WS19-01: the engine event for this notification, the shape of
+     * `contracts/fixtures/events/notification_whatsapp.json`. It carries the app only; the engine
+     * fills in `risk` (producers send 0).
+     */
+    // ponytail: label is the package's last segment (com.whatsapp -> whatsapp); add a package->name
+    // map when an app's last segment is not its spoken name (e.g. com.facebook.orca).
+    fun toEvent(id: String) = Event(
+        id = id,
+        source = Source.NOTIFICATION,
+        type = EventType.NOTIFICATION,
+        label = packageName.substringAfterLast('.'),
+        side = null,
+        distanceBand = null,
+        confidence = 1.0,
+        risk = 0,
+        timestamp = timestampMs
+    )
+}
 
 interface ScreenReader {
     /** A blocked screen (password, secure window, deny-listed package) returns no nodes and no text. */
@@ -112,10 +134,23 @@ class FakeScreenAi @Inject constructor(private val log: JsonLinesLogger) : Scree
 
 @Singleton
 class FakeNotificationSource @Inject constructor(private val log: JsonLinesLogger) : NotificationSource {
-    override fun pending(): List<AppNotification> {
-        log.log("notifications", "fake_pending")
-        return emptyList()
+    private val unread = mutableListOf<AppNotification>()
+
+    /** WS19-01: notifications to replay, in order, until [markRead]. Only counts are logged, never text. */
+    @Synchronized
+    fun load(items: List<AppNotification>) {
+        unread += items
     }
 
-    override fun markRead() = log.log("notifications", "fake_mark_read")
+    @Synchronized
+    override fun pending(): List<AppNotification> {
+        log.log("notifications", "fake_pending", fields = mapOf("count" to unread.size))
+        return unread.toList()
+    }
+
+    @Synchronized
+    override fun markRead() {
+        log.log("notifications", "fake_mark_read", fields = mapOf("count" to unread.size))
+        unread.clear()
+    }
 }
