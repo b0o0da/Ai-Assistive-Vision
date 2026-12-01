@@ -15,8 +15,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "jsonschema>=4.18"
+      - run: pip install "jsonschema>=4.18" "pytest>=8"
       - run: python scripts/validate_contracts.py
+      - name: Contract drift (Kotlin/Pydantic vs schemas, freeze lock)
+        run: python scripts/check_contract_drift.py
+      - run: python -m pytest scripts/tests -q
 
   secrets:
     name: Secret scan
@@ -66,8 +69,24 @@ jobs:
           java-version: "17"
       - if: steps.exists.outputs.present == 'true'
         uses: gradle/actions/setup-gradle@v4
+      # Robolectric downloads its android-all SDK jars from Maven at test time; one failed download
+      # fails every Robolectric test class (seen on develop, 30 Nov 2026). Keep them between runs.
+      - if: steps.exists.outputs.present == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - if: steps.exists.outputs.present == 'true'
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug check --no-daemon
+      # WS01-02: the debug APK of every develop build, for the team's test phones. Not on PRs.
+      - if: steps.exists.outputs.present == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

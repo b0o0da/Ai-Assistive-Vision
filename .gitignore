@@ -9,6 +9,7 @@ google-services.json
 
 # --- Android / Gradle ---
 .gradle/
+android/.kotlin/
 build/
 captures/
 .externalNativeBuild/
@@ -46,9 +47,13 @@ models/*
 # --- Datasets and field data (stored privately, outside Git) ---
 datasets/raw/
 datasets/data/
+datasets/prepared/
 datasets/**/*.mp4
 datasets/**/*.jpg
 datasets/**/*.png
+datasets/**/*.wav
+datasets/**/*.m4a
+datasets/**/*.mp3
 tests/field_logs/*
 !tests/field_logs/.gitkeep
 !tests/field_logs/README.md
@@ -62,3 +67,9 @@ runs/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# WS09-02: banknote photos stay on the team drive, never in Git (datasets/LICENSES.md rules).
+computer_vision/currency/fixtures/images/
+computer_vision/currency/**/*.jpg
+computer_vision/currency/**/*.jpeg
+computer_vision/currency/**/*.png
