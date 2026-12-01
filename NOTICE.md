@@ -19,7 +19,7 @@ Per AGPL-3.0, the complete corresponding source for this application — includi
 loads and runs these models, and the script that fetches and verifies the model weights — is
 publicly available at:
 
-**https://github.com/b0o0da/Ai-Assistive-Vision**
+**https://github.com/AVNProject/Ai-Assistive-Vision**
 
 No model weights are committed to that repository; `scripts/fetch_models.py` fetches and verifies
 them against the SHA-256 hashes in `models/manifest.json` before they are packaged into the app.

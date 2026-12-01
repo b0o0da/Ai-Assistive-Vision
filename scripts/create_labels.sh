@@ -3,7 +3,7 @@
 # Usage: ./scripts/create_labels.sh [owner/repo]
 set -euo pipefail
 
-REPO="${1:-b0o0da/AI-Powered-Smart-Glasses}"
+REPO="${1:-AVNProject/Ai-Assistive-Vision}"
 command -v gh >/dev/null || { echo "Install the GitHub CLI: https://cli.github.com"; exit 1; }
 
 label() { gh label create "$1" --repo "$REPO" --color "$2" --description "$3" --force >/dev/null && echo "ok $1"; }
