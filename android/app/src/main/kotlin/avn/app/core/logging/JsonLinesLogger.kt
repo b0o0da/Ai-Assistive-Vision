@@ -2,41 +2,26 @@ package avn.app.core.logging
 
 import android.content.Context
 import android.util.Log
+import avn.app.privacy.SafeLogger
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 private const val MAX_FILE_BYTES = 2_000_000L
-private const val MAX_VALUE_CHARS = 80
 
-// ponytail: content-free policy is a key deny-list plus a length cap, not content inspection.
-// Upgrade to an allow-list of field names per module if a review finds content slipping through.
-private val CONTENT_KEYS = setOf(
-    "text", "transcript", "image", "screenshot", "embedding", "question", "answer",
-    "body", "message", "sender", "title", "summary", "description"
-)
-
+/** Every field goes through [SafeLogger] (WS28-02): ids, labels, counts and flags only, never content. */
 internal fun formatLine(ts: Long, module: String, event: String, traceId: String, fields: Map<String, Any?>): String =
     buildJsonObject {
         put("ts", ts)
         put("module", module)
         put("event", event)
         put("trace", traceId)
-        for ((key, value) in fields) {
-            when {
-                key.lowercase() in CONTENT_KEYS -> put(key, "[redacted]")
-                value == null -> put(key, JsonNull)
-                value is Number -> put(key, value)
-                value is Boolean -> put(key, value)
-                else -> put(key, value.toString().take(MAX_VALUE_CHARS))
-            }
-        }
+        for ((key, value) in fields) put(key, SafeLogger.sanitize(key, value))
     }.toString()
 
 /** JSON lines, one trace ID per request or event chain. Never pass frames, screen text or transcripts. */
