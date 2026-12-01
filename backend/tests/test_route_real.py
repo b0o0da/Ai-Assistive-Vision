@@ -11,6 +11,7 @@ import pytest
 
 from app.core.config import Settings, get_settings
 from app.core.envelope import Envelope
+from app.keys import hash_key, new_key
 from app.main import create_app
 from app.providers.base import ProviderError
 from app.providers.maps import (
@@ -82,12 +83,17 @@ def _clean_cache():
     route_cache.clear()
 
 
+KEY = new_key()  # made at run time: no key-shaped literal in Git (TD-005)
+
+
 def client_for(provider, **overrides) -> httpx.AsyncClient:
     app = create_app()
-    settings = Settings(**{"mock_mode": False, "maps_api_key": "test-key", **overrides})
+    settings = Settings(**{"mock_mode": False, "maps_api_key": "test-key",
+                           "app_api_key_hashes": hash_key(KEY), **overrides})
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_route_provider] = lambda: provider
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
+                             headers={"X-API-Key": KEY})
 
 
 # ------------------------------------------------------------------ parsing helpers

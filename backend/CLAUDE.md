@@ -34,7 +34,7 @@ Prompt templates live in `nlp/prompt_templates/` (repo root), versioned files: d
 3. **Envelope on every response:** `{ok, fallback, message, data, request_id}`. Invalid input -> `ok:false` with a short spoken-safe message, never a stack trace.
 4. **Timeouts:** every provider call has a server timeout (`PROVIDER_TIMEOUT_S`). Timeout, error or empty output -> `ok:true, fallback:true, message:"<speakable sentence>"`.
 5. **Mock mode:** `MOCK_MODE=true` routes every provider to deterministic mocks. Header `X-Mock-Scenario: ok|timeout|error|empty` injects failures. The test suite must pass with no network and no keys.
-6. **Auth:** `X-API-Key` checked against `APP_API_KEYS` on every endpoint except `/health`; rate limit per key.
+6. **Auth:** `X-API-Key` checked against the SHA-256 hashes in `APP_API_KEY_HASHES` on every endpoint except `/health` (`app/core/auth.py`, TD-005); off in mock mode; rate limit per key (WS22-05).
 7. **Input caps:** images are base64 JPEG, max 768 px longest side and a byte cap; text fields have length caps; unknown fields rejected.
 8. **Logging:** JSON lines with request_id, endpoint, status, latency_ms, provider, token usage. NEVER log images, screen text, questions, answers, embeddings or coordinates.
 9. **AI safety:** VLM/LLM answers are bounded in length, use "I may be wrong" wording when uncertain, and contain no safety claims. `/intent` validates every returned step against the whitelist (launch_app, wait, read_screen, summarize, scroll, back, tap_label, navigate, sos, describe, ask) and drops unknown steps; send/delete/buy/pay set `requires_confirmation`.

@@ -1,0 +1,11 @@
+# gitleaks config for the CI secret scan: the default rules plus the AVN key format (TD-005).
+title = "AVN gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "avn-api-key"
+description = "AVN per-install API key (avn_ + 32 random bytes, base64url, TD-005)"
+regex = '''avn_[A-Za-z0-9_-]{43}'''
+keywords = ["avn_"]

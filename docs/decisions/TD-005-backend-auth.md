@@ -4,7 +4,7 @@
 - **Contract impact:** [x] Yes, patch 1.2.0 -> 1.2.1 (documents key format, rotation, 401 and 429 rules and the Retry-After header; no schema field, enum value or fixture changed)
 - **Workstream:** WS-22 (Backend core and deployment)
 - **Decide by:** Gate 1
-- **Implemented by:** WS22-04 (not part of this task)
+- **Implemented by:** WS22-04 (AVN-192): `backend/app/core/auth.py`, `backend/app/keys.py`, env `APP_API_KEY_HASHES`. Rate limit is WS22-05.
 
 ## Question
 
@@ -25,7 +25,7 @@ Option A.
 
 1. **Header:** `X-API-Key` on every endpoint except `GET /health`.
 2. **Key format:** `avn_` + 32 random bytes in base64url without padding (43 chars), 47 characters in total. The prefix lets the CI secret scan recognise a leaked key.
-3. **Server storage:** only SHA-256 hashes, read from the environment (variable name fixed in WS22-04). The raw key is never stored or logged. Comparison is constant-time. Keys are random 256-bit values, so a plain hash is enough.
+3. **Server storage:** only SHA-256 hashes, read from the environment (`APP_API_KEY_HASHES`, fixed in WS22-04). The raw key is never stored or logged. Comparison is constant-time. Keys are random 256-bit values, so a plain hash is enough.
 4. **Client storage:** the key is entered at provisioning of the sideloaded APK and kept in app settings. It is never committed to Git.
 5. **Rotation and revocation:** several hashes are valid at once. Rotate by adding the new hash, updating the phone, then removing the old hash. Revoke by removing the hash. No app rebuild is needed.
 6. **Failure mapping:** missing, malformed, unknown or revoked key all give `401`, `error.code = unauthorized`, `retryable = false`, with the same spoken message. The reason is never revealed. `403` is not used for keys.

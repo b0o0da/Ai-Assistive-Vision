@@ -8,6 +8,7 @@ import pytest
 
 from app.core.config import Settings, get_settings
 from app.core.envelope import FALLBACK_MESSAGES, Envelope, ErrorCode
+from app.keys import hash_key, new_key
 from app.main import create_app
 from app.providers.mock import Scenario
 from app.schemas import api
@@ -34,11 +35,17 @@ def load(name: str) -> dict:
     return json.loads((API / name).read_text(encoding="utf-8"))
 
 
+KEY = new_key()  # made at run time: no key-shaped literal in Git (TD-005)
+
+
 def make_client(**overrides) -> httpx.AsyncClient:
+    """Sends a valid X-API-Key; it only matters for the MOCK_MODE=false tests."""
     app = create_app()
-    settings = Settings(**{"mock_mode": True, "provider_timeout_s": 0.05, **overrides})
+    settings = Settings(**{"mock_mode": True, "provider_timeout_s": 0.05,
+                           "app_api_key_hashes": hash_key(KEY), **overrides})
     app.dependency_overrides[get_settings] = lambda: settings
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
+                             headers={"X-API-Key": KEY})
 
 
 @pytest.fixture
