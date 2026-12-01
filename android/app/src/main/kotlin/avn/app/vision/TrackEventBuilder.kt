@@ -76,9 +76,9 @@ class TrackEventBuilder(
         )
     }
 
-    private fun eventTypeFor(track: Track, band: DistanceBand): EventType? = when (track.label.lowercase()) {
-        "person" -> EventType.PERSON_CLOSE
-        "vehicle", "car", "truck", "bus", "motorcycle", "motorbike", "bicycle" -> when {
+    private fun eventTypeFor(track: Track, band: DistanceBand): EventType? = when {
+        track.label.lowercase() == "person" -> EventType.PERSON_CLOSE
+        VehicleLabels.isVehicle(track.label) -> when {
             track.approaching -> EventType.VEHICLE_APPROACHING
             band != DistanceBand.FAR -> EventType.OBSTACLE_AHEAD
             else -> null
