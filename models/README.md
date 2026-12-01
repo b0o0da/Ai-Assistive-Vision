@@ -67,10 +67,10 @@ manifest is deleted, never installed. Exit code 1 means a **required** model is 
   and `detector-pothole` are copied, under the file names that `detector.json` / `detector_pothole.json`
   load (`modelAsset`); a test checks the two stay in sync.
 
-**Making a fresh clone work without manual export:** upload the two verified ONNX files as assets
-of a GitHub Release (for example tag `models-2026-11`) and put each asset's download URL in that
-entry's `url`. The script then fetches and verifies them on any machine. Until that is done, share
-the files and use `--from`.
+**Fresh clones work without manual export.** Both verified ONNX files are uploaded as assets of
+the `models-2026-12` GitHub Release, and `detector`/`detector-pothole`'s `url` fields point at
+those asset URLs. `python scripts/fetch_models.py --android` downloads and verifies both on any
+machine with no `--from` needed. `--from DIR` still works too (teammate share, offline machine).
 
 The script checks the SHA-256 of each entry in `manifest.json` before copying it into
 `android/app/src/main/assets/`. Keep `detector.json` / `detector_pothole.json` (the app's class
@@ -78,9 +78,11 @@ order, classMap, and thresholds) synchronized with whatever ONNX asset `manifest
 points at whenever replacing a model — a mismatch here is exactly the silent-misdecode failure
 `DetectorConfig.DEFAULT`'s doc comment warns about.
 
-Both `detector` and `detector-pothole` have `"url": null` — neither is a direct-downloadable
-ONNX file, so `fetch_models.py` reports `MISS` for them if missing, by design, rather than
-attempting a download that would silently fail. To (re)produce them manually:
+`detector` and `detector-pothole` now have their `url` set to the `models-2026-12` release asset
+(above). Neither model has a direct-downloadable ONNX file anywhere else — if that release is
+ever deleted and the `url` reverts to `null`, `fetch_models.py` reports `MISS` for them, by
+design, rather than attempting a download that would silently fail. To (re)produce them
+manually (for example to re-export with a newer version):
 
 - **`detector`** (`yolo11m_int8_coco_stock.onnx`): `pip install ultralytics onnxruntime`, then
   `yolo export model=yolo11m.pt format=onnx imgsz=640` (downloads the stock Ultralytics
