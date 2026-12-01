@@ -25,11 +25,12 @@ jobs:
     name: Board reviewer approved
     runs-on: ubuntu-latest
     steps:
-      # The script and the handle list come from the target branch, never from the PR itself,
-      # so a PR cannot change the rule that judges it.
+      # The script and the handle list always come from develop (protected, reviewed), never from
+      # the PR itself, so a PR cannot change the rule that judges it. Not from the base branch:
+      # main only gets these files at the next gate, so a gate PR would find no script there.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: develop
           sparse-checkout: |
             scripts/check_board_reviewer.py
             .github/reviewers.json
