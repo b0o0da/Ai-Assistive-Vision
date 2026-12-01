@@ -37,17 +37,18 @@ async def request_context(request: Request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
     response.headers["X-Request-Id"] = request.state.request_id
-    logger.info(
-        json.dumps(
-            {
-                "request_id": request.state.request_id,
-                "endpoint": request.url.path,
-                "method": request.method,
-                "status": response.status_code,
-                "latency_ms": round((time.perf_counter() - start) * 1000, 1),
-            }
-        )
-    )
+    line = {
+        "request_id": request.state.request_id,
+        "endpoint": request.url.path,
+        "method": request.method,
+        "status": response.status_code,
+        "latency_ms": round((time.perf_counter() - start) * 1000, 1),
+    }
+    # Short hash prefix of the caller's key (TD-005); the key itself is never logged.
+    key_id = getattr(request.state, "key_id", None)
+    if key_id:
+        line["key_id"] = key_id
+    logger.info(json.dumps(line))
     return response
 
 
@@ -129,10 +130,13 @@ def _code_for(status: int) -> ErrorCode:
     return ErrorCode.bad_request
 
 
-def _reply(request: Request, status: int, message: str) -> JSONResponse:
+def _reply(
+    request: Request, status: int, message: str, headers: dict[str, str] | None = None
+) -> JSONResponse:
     return JSONResponse(
         status_code=status,
         content=rejected(message, request_id_of(request), _code_for(status)).model_dump(),
+        headers=headers,
     )
 
 
@@ -142,7 +146,8 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
 async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     code = _code_for(exc.status_code)
-    return _reply(request, exc.status_code, FALLBACK_MESSAGES[code])
+    # Keep the exception's headers (Retry-After on 429, TD-005); the envelope is unchanged.
+    return _reply(request, exc.status_code, FALLBACK_MESSAGES[code], exc.headers)
 
 
 async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:

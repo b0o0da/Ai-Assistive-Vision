@@ -2,15 +2,21 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.keys import HASH_PATTERN
 
 
 class Settings(BaseSettings):
     """Settings from the environment (or the repo-root .env). Keys never live in code."""
 
     model_config = SettingsConfigDict(
-        env_file=("../.env", ".env"), env_file_encoding="utf-8", extra="ignore"
+        env_file=("../.env", ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        # A config error must never print a value: it may be a key or a secret.
+        hide_input_in_errors=True,
     )
 
     mock_mode: bool = True
@@ -18,7 +24,10 @@ class Settings(BaseSettings):
     vlm_api_key: str = ""
     maps_api_key: str = ""
     database_url: str = "postgresql+psycopg://avn:avn@db:5432/avn"
-    app_api_keys: str = "dev-install-key"
+    # SHA-256 hex digests of the per-install keys accepted in X-API-Key, comma-separated
+    # (TD-005). Several at once allow rotation; remove a hash to revoke. Issue keys with
+    # `python -m app.keys new`. Required when MOCK_MODE=false; ignored in mock mode.
+    app_api_key_hashes: str = ""
     # Hard ceiling for any provider call. Each endpoint also has its own budget below; the
     # gateway uses the smaller of the two (WS22-07).
     provider_timeout_s: float = Field(default=4.0, gt=0, le=30)
@@ -49,9 +58,18 @@ class Settings(BaseSettings):
         budget = self.endpoint_budgets_s.get(endpoint, self.provider_timeout_s)
         return min(max(budget, 0.001), self.provider_timeout_s)
 
+    @field_validator("app_api_key_hashes")
+    @classmethod
+    def _hashes_are_sha256(cls, value: str) -> str:
+        for item in (h.strip().lower() for h in value.split(",")):
+            if item and not HASH_PATTERN.match(item):
+                # Never echo the value: it may be a raw key pasted by mistake.
+                raise ValueError("APP_API_KEY_HASHES must hold SHA-256 hex digests, not keys")
+        return value
+
     @property
-    def api_keys(self) -> frozenset[str]:
-        return frozenset(k.strip() for k in self.app_api_keys.split(",") if k.strip())
+    def api_key_hashes(self) -> frozenset[str]:
+        return frozenset(h.strip().lower() for h in self.app_api_key_hashes.split(",") if h.strip())
 
 
 @lru_cache
