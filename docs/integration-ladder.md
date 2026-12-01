@@ -39,6 +39,9 @@ a precondition of every rung below.
 | 7 | WS25-10 (AVN-262) | G3 | GPX replay -> real GPS; fake SMS -> real SMS (**team phone only**) | Phone | `Rung7SwapChecklist` with swap log and a regression run after each swap | Mostafa S. |
 | 8 | WS25-11 (AVN-263) | G3 | Last fakes out; faces and currency only if the G2 go/no-go said go | Phone | `docs/rung8-report.md`: list of remaining fakes (target: none) | Mostafa S. |
 
+**Rung 3 status (1 Dec 2026):** JVM part green. `Rung3PhysicalSeamTest` passes 10/10: S2, S3 and S4 on their own, then `DetectionPipeline` with one real part swapped in at a time. FakeDetector stays.
+Two known gaps are pinned in the test. A close person or chair is held as Info, below Warning (WS16-15). The `night` person is never tracked, because every box is below the tracker's `highConfidence` of 0.45. The phone part (real detector and camera, FPS and latency per seam) is still open.
+
 The pipeline convergence tasks run alongside rungs 3 to 6: WS25-06 (physical pipeline into the
 engine), WS25-07 (voice), WS25-08 (digital and notifications). WS25-12 adds the guard test that
 fails if anything calls `TextToSpeech` outside the `SpeechOutput` implementation.
