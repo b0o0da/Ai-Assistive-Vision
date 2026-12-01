@@ -16,5 +16,5 @@ This repo holds the AVN assistive app: an Android voice assistant for blind and 
 - Safety: hazards are `near | medium | far`, never meters, speed or time-to-collision. AI (VLM/LLM) output is informational only and never raises a safety alert.
 - Privacy: no frames, screenshots, screen text, notification text, audio or face images are stored or logged. Faces are opt-in embeddings only.
 - Never commit secrets, model weights, datasets or field recordings (see `.gitignore`).
-- Branches: `feature/<area>-<name>` off `develop`. Commit messages and PR titles start with the Notion task ID (`AVN-123: ...`). Do not push or open PRs unless asked.
+- Branches: `feature/<area>-<name>` off `develop`. Commit messages and PR titles start with the Notion task ID (`AVN-123: ...`). The PR body has a `**Reviewer:** @handle` line with the task's Reviewer from the plan board (handles in `.github/reviewers.json`); the required check *Board reviewer approved* waits for that person. Do not push or open PRs unless asked.
 - Report real test results. Never claim something works without running it.

@@ -4,13 +4,13 @@
 
 | Branch | Purpose | Who merges |
 | --- | --- | --- |
-| `main` | Gate releases only. Tagged `gate-1` … `gate-4`, `v1.0`. | Mostafa S., after a gate review |
-| `develop` | Integration branch. Every feature PR targets it. Merged at least twice a week. | PR author, after approval + green CI |
+| `main` | Gate releases only. Tagged `gate-1` … `gate-4`, `v1.0`. | A gate reviewer (Mostafa S. or Boda) who did not open the PR |
+| `develop` | Integration branch. Every feature PR targets it. Merged at least twice a week. | The task's reviewer from the board, after approving + green CI |
 | `feature/<area>-<description>` | One Notion task (or a tight group) per branch. | — |
 | `fix/<area>-<description>` | Bug fixes, linked to a `BUG-xxx` row in Notion. | — |
 | `release/gate-N` | Optional stabilization branch in the gate week. | Mostafa S. |
 
-Both `main` and `develop` are protected: no direct pushes, no force pushes, a PR with at least one approval and green CI is required. Set it up once with `scripts/setup_branch_protection.sh`.
+Both `main` and `develop` are protected, admins included: no direct pushes, no force pushes, green CI, and an approval from the **board reviewer** (the required check *Board reviewer approved*, below). Merged branches are deleted automatically. The repo owner sets this up once with `./scripts/setup_branch_protection.sh b0o0da/Ai-Assistive-Vision`, after every handle in `.github/reviewers.json` is filled in.
 
 ## Branch prefixes by area
 
@@ -31,8 +31,8 @@ The prefix follows the **task's** area, not the person. The exact branch name is
 
 1. Title: `AVN-<Task ID>: <imperative summary>` (for example `AVN-27: Create repo layout and branch rules`).
 2. Fill in the PR template: Notion link, what changed, how it was tested, evidence.
-3. Reviewer: the task's *Reviewer* in Notion. It is always someone from another role. CODEOWNERS adds owners automatically.
-4. Merge only with approval and green CI. Prefer **squash merge** into `develop`; use a **merge commit** from `develop` into `main`.
+3. Reviewer: put the task's *Reviewer* from the plan board on the `**Reviewer:** @handle` line of the PR body. It is always someone from another role, never the author. The *Board reviewer approved* check (`scripts/check_board_reviewer.py`, names in `.github/reviewers.json`) requests their review and stays red until **that person** approves the **latest** commit; any new push needs their approval again. PRs from `develop` into `main` need one of the gate reviewers (Mostafa S., Boda) who did not open the PR.
+4. The reviewer merges, once approved and CI is green. Use a **merge commit** (stacked PRs then close by themselves). GitHub cannot stop another collaborator from pressing Merge after the approval, so that part is a team rule; the approval itself cannot be skipped. Reviewers use `docs/claude-code/review-prompt.md`.
 5. After merge: set the Notion task to *Done*, paste the PR link, attach evidence.
 
 ## Contract changes

@@ -1,0 +1,12 @@
+{
+  "_comment": "Plan-board people and their GitHub handles, read by scripts/check_board_reviewer.py (the 'Board reviewer approved' PR check). Keys are the board ids. Any gate_reviewers member who is not the author approves develop -> main.",
+  "gate_reviewers": ["mostafa-s", "boda"],
+  "people": {
+    "mostafa-s": {"name": "Mostafa S.", "github": "moustafasayed068"},
+    "mostafa-o": {"name": "Mostafa O.", "github": "Mostafa-Omar1"},
+    "loay": {"name": "Loay", "github": ""},
+    "mahmoud": {"name": "Mahmoud", "github": "mahmoudmohamed4468"},
+    "boda": {"name": "Boda", "github": "b0o0da"},
+    "marwan": {"name": "Marwan", "github": "marwan-2004-ds"}
+  }
+}

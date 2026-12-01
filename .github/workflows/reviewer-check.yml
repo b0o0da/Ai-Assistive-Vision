@@ -1,0 +1,62 @@
+name: Reviewer
+
+# "Board reviewer approved" is a required status check (scripts/setup_branch_protection.sh).
+# It passes only when the reviewer named in the PR body (the task's Reviewer on the plan board)
+# has approved the current head commit; PRs into main need the gate reviewer. Logic and tests:
+# scripts/check_board_reviewer.py. Renaming the job means updating the protection script too.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [develop, main]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  board-reviewer:
+    name: Board reviewer approved
+    runs-on: ubuntu-latest
+    steps:
+      # The script and the handle list come from the target branch, never from the PR itself,
+      # so a PR cannot change the rule that judges it.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          sparse-checkout: |
+            scripts/check_board_reviewer.py
+            .github/reviewers.json
+          sparse-checkout-cone-mode: false
+      - name: Fetch the PR and its reviews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/pulls/$NUMBER" > pr.json
+          gh api --paginate --slurp "repos/$REPO/pulls/$NUMBER/reviews" > reviews.json
+      - name: Check the board reviewer's approval
+        id: check
+        run: |
+          set +e
+          python3 scripts/check_board_reviewer.py --pr pr.json --reviews reviews.json | tee out.txt
+          status=${PIPESTATUS[0]}
+          grep '^reviewer=' out.txt >> "$GITHUB_OUTPUT"
+          exit $status
+      - name: Ask the reviewer for a review
+        if: always() && steps.check.outputs.reviewer != '' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REVIEWER: ${{ steps.check.outputs.reviewer }}
+        run: |
+          gh api -X POST "repos/$REPO/pulls/$NUMBER/requested_reviewers" -f "reviewers[]=$REVIEWER" >/dev/null \
+            || echo "Could not request a review from @$REVIEWER (already reviewed, the author, or not a collaborator)."
