@@ -8,7 +8,7 @@ The *Board reviewer approved* check only counts your review, on the PR's latest 
 
 ---
 
-Review pull request #<PR number> of `b0o0da/Ai-Assistive-Vision` for me. I am the reviewer the
+Review pull request #<PR number> of `AVNProject/Ai-Assistive-Vision` for me. I am the reviewer the
 plan board names for its task. Answer in the language I write to you in. Do not approve, merge,
 push, comment on GitHub or change the board unless I ask; prepare the review and tell me.
 
@@ -16,8 +16,8 @@ push, comment on GitHub or change the board unless I ask; prepare the review and
 
 1. Read `CLAUDE.md`, and `android/CLAUDE.md` and/or `backend/CLAUDE.md` for the folders the PR
    touches, plus the "As built on develop" section of `docs/architecture.md`.
-2. The PR: `gh pr view <n> -R b0o0da/Ai-Assistive-Vision --json title,body,author,headRefName,baseRefName,files,commits,reviews,statusCheckRollup`
-   and `gh pr diff <n> -R b0o0da/Ai-Assistive-Vision`. Check it out in a separate worktree so my own
+2. The PR: `gh pr view <n> -R AVNProject/Ai-Assistive-Vision --json title,body,author,headRefName,baseRefName,files,commits,reviews,statusCheckRollup`
+   and `gh pr diff <n> -R AVNProject/Ai-Assistive-Vision`. Check it out in a separate worktree so my own
    work is untouched: `git fetch origin pull/<n>/head:review-<n>` then
    `git worktree add ../avn-review-<n> review-<n>`.
 3. The task: the PR title starts with `AVN-<id>`. Find that task on the AVN Plan Board

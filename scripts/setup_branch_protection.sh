@@ -2,10 +2,10 @@
 # One-time GitHub setup: create `develop`, make it the default branch, and protect
 # `main` and `develop`. Run by a repo admin with the GitHub CLI logged in (`gh auth login`).
 #
-# Usage: ./scripts/setup_branch_protection.sh [owner/repo]
+# Usage: ./scripts/setup_branch_protection.sh [owner/repo]   (default AVNProject/Ai-Assistive-Vision; run by an org owner)
 set -euo pipefail
 
-REPO="${1:-b0o0da/Ai-Assistive-Vision}"
+REPO="${1:-AVNProject/Ai-Assistive-Vision}"
 command -v gh >/dev/null || { echo "Install the GitHub CLI: https://cli.github.com"; exit 1; }
 
 echo "== Creating develop from main (if missing)"

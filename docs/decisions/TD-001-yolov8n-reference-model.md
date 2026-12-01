@@ -40,7 +40,7 @@ distribution shape:
   APK sideloaded to field testers at Gate 4 (`README.md`), not a Play Store listing or a paid
   product, and no server hosts the model as a network service.
 - The app's own code stays MIT (unchanged) and is already fully public on GitHub
-  (`github.com/b0o0da/Ai-Assistive-Vision`). Model weights are never committed to Git; they are
+  (`github.com/AVNProject/Ai-Assistive-Vision`). Model weights are never committed to Git; they are
   fetched and SHA-256-verified via `scripts/fetch_models.py` against `models/manifest.json`, so
   nothing about the model is hidden or closed.
 - AGPL-3.0's actual obligation on a distributed copy is to provide the complete corresponding

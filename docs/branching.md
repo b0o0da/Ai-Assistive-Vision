@@ -10,7 +10,7 @@
 | `fix/<area>-<description>` | Bug fixes, linked to a `BUG-xxx` row in Notion. | — |
 | `release/gate-N` | Optional stabilization branch in the gate week. | Mostafa S. |
 
-Both `main` and `develop` are protected, admins included: no direct pushes, no force pushes, green CI, and an approval from the **board reviewer** (the required check *Board reviewer approved*, below). Merged branches are deleted automatically. The repo owner sets this up once with `./scripts/setup_branch_protection.sh b0o0da/Ai-Assistive-Vision`, after every handle in `.github/reviewers.json` is filled in.
+Both `main` and `develop` are protected, admins included: no direct pushes, no force pushes, green CI, and an approval from the **board reviewer** (the required check *Board reviewer approved*, below). Merged branches are deleted automatically. An owner of the AVNProject organization sets this up once with `./scripts/setup_branch_protection.sh AVNProject/Ai-Assistive-Vision`, after every handle in `.github/reviewers.json` is filled in.
 
 ## Branch prefixes by area
 
