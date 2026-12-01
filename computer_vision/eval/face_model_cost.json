@@ -1,0 +1,25 @@
+{
+  "what": "MobileFaceNet architecture cost, random weights (no faces, no pretrained weights)",
+  "paper": "arXiv 1804.07573",
+  "input": [
+    112,
+    112,
+    3
+  ],
+  "embedding_dim": 128,
+  "params": 1022720,
+  "tflite_fp32_bytes": 3937500,
+  "tflite_fp16_bytes": 1990608,
+  "latency_runs": 50,
+  "latency_ms_median": 3.38,
+  "latency_ms_p95": 3.93,
+  "latency_ms_max": 4.58,
+  "machine": "Windows AMD64, 8 logical CPUs, TFLite CPU, 4 threads",
+  "tensorflow": "2.20.0",
+  "not_measured": [
+    "accuracy",
+    "FAR",
+    "FRR",
+    "phone latency"
+  ]
+}
