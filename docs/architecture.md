@@ -39,7 +39,7 @@ written (WS29-03). Where they disagree, this section and the linked files win. U
 | TD-004 | Screenshot path: `AccessibilityService.takeScreenshot` proposed | Open, device test pending | `decisions/TD-004-screenshot-path.md` |
 | TD-005 | Backend auth: per-install `X-API-Key`, 401/429 envelopes, contract 1.2.1 | Decided (implementation WS22-04) | `decisions/TD-005-backend-auth.md` |
 | TD-006 | `/route` resolves text destinations ("nearest pharmacy") on the backend | Decided, implemented (PR #48) | `decisions/TD-006-text-destinations.md` |
-| TD-007 | Third tested app for screen reading | Open | WS17-10 |
+| TD-007 | Third tested app for screen reading | Decided: Android Settings (see docs/decisions/TD-007-third-tested-app.md) | WS17-10 |
 | TD-008 | Transcript schema (contract minor 1.1.0) | Proposed | `decisions/TD-008-transcript-schema.md` |
 | TD-009 | OCR on demand (capture, then read), never continuous | Decided | `decisions/TD-009-on-demand-ocr-workflow.md` |
 | TD-010 | 19 failure fixtures + mock `X-Mock-Scenario` values | Decided | `decisions/TD-010-failure-fixtures.md` |
