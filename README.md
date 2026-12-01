@@ -1,6 +1,6 @@
 # AVN — AI Assistive Vision & Navigation System
 
-[![CI](https://github.com/b0o0da/AI-Powered-Smart-Glasses/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/b0o0da/AI-Powered-Smart-Glasses/actions/workflows/ci.yml)
+[![CI](https://github.com/AVNProject/Ai-Assistive-Vision/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/AVNProject/Ai-Assistive-Vision/actions/workflows/ci.yml)
 
 An Android voice assistant for blind and low-vision users. It sees through the phone camera, reads the phone screen, navigates by voice and sends an SOS, all hands-free.
 
