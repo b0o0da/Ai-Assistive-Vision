@@ -152,12 +152,4 @@ class ApproachDetector(private val config: TrackerConfig = TrackerConfig.load())
     private fun area(box: Detection): Double = box.w.toDouble() * box.h.toDouble()
 }
 
-private fun String.isVehicle(): Boolean = lowercase() in setOf(
-    "vehicle",
-    "car",
-    "truck",
-    "bus",
-    "motorcycle",
-    "motorbike",
-    "bicycle"
-)
+private fun String.isVehicle(): Boolean = VehicleLabels.isVehicle(this)
