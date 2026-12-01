@@ -1,0 +1,5 @@
+{
+  "status": "PROPOSED",
+  "source": "WS03-05. Rows kept in the on-phone alert log; older rows are pruned after each insert.",
+  "maxRows": 2000
+}
