@@ -40,12 +40,12 @@ import avn.app.BuildConfig
 import avn.app.core.consent.ConsentScope
 import avn.app.core.permissions.Access
 import avn.app.core.service.AssistantService
+import avn.app.data.AlertLogEntity
 import avn.app.data.SettingEntity
 import avn.app.data.SettingKeys
 import avn.app.vision.ReadTextPipeline
 import avn.contracts.Event
 import avn.contracts.OcrResult
-import avn.engine.DecisionRecord
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
@@ -313,16 +313,15 @@ private fun SettingsScreen(deps: UiDeps) {
 
 @Composable
 private fun AlertLogScreen(deps: UiDeps) {
-    val decisions by deps.priorityEngine.decisions.collectAsState()
+    // Every engine decision is stored (WS03-05), so the stored rows are the whole log.
     val rows by deps.alertLog.observeRecent(500).collectAsState(initial = emptyList())
-    Text("Engine decisions (this session, newest first)", style = MaterialTheme.typography.titleMedium)
-    if (decisions.isEmpty() && rows.isEmpty()) {
+    Text("Engine decisions (newest first)", style = MaterialTheme.typography.titleMedium)
+    if (rows.isEmpty()) {
         Text("No decisions yet. Inject an event from the Debug tab, or use Read text / See objects.")
     }
     LazyColumn {
-        items(decisions.asReversed()) { record -> Text(alertLine(record)) }
         items(rows, key = { it.id }) { row ->
-            Text("${row.level} ${row.type} ${row.label}: ${row.decision} ${row.reason ?: ""}")
+            Text(alertLine(row))
         }
     }
 }
@@ -395,10 +394,8 @@ private fun DebugScreen(deps: UiDeps) {
 }
 
 /** One Alert log line: level, what, where, then what the engine did and why. Never content text. */
-internal fun alertLine(r: DecisionRecord): String {
-    val what = listOfNotNull(r.label ?: r.type.name.lowercase(), r.side?.name?.lowercase(), r.band?.name?.lowercase())
-    val why = r.reason?.name?.lowercase() ?: r.note
-    val level = r.level?.name ?: "-"
+internal fun alertLine(r: AlertLogEntity): String {
+    val what = listOfNotNull(r.label.ifEmpty { r.type }, r.side, r.band)
     val risk = r.risk?.let { " risk $it" } ?: ""
-    return "$level ${what.joinToString(" ")}$risk: ${r.decision.name.lowercase()}${why?.let { " ($it)" } ?: ""}"
+    return "${r.level.uppercase()} ${what.joinToString(" ")}$risk: ${r.decision}${r.reason?.let { " ($it)" } ?: ""}"
 }

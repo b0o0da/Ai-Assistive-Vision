@@ -1,6 +1,8 @@
 package avn.app.core
 
 import avn.app.core.logging.JsonLinesLogger
+import avn.app.data.AlertLogger
+import avn.app.data.FakeAlertLogger
 import avn.contracts.Event
 import avn.contracts.SpeechCandidate
 import avn.engine.Clock
@@ -12,9 +14,16 @@ import avn.engine.SystemClock
 import avn.engine.scenario.DecisionLog
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * The app's [EngineInput]: engine v1 ([PriorityEngine], AVN-52) behind the one seam every producer
@@ -27,13 +36,20 @@ import kotlinx.coroutines.flow.asStateFlow
  *   treated as finished at once, which also lets the next queued item play. A real TTS speaker
  *   (the "Connect real TTS" task) calls [onUtteranceFinished] from its own callback instead.
  * - Decisions: every [DecisionRecord] goes to the JSON-lines log (ids, decision and reason only,
- *   never text) and to [decisions] for the Alert log screen. Persisting them to Room is the
- *   alert-log store task (WS03-05); this class keeps them in memory only.
+ *   never text), to [decisions], and to [AlertLogger] (the Room alert log, WS03-05). Store writes
+ *   run in [scope] in order, off the caller's thread; a failed write is logged without content and
+ *   never blocks or breaks speech.
  */
 @Singleton
-class AppPriorityEngine internal constructor(private val speaker: SpeechOutput, log: JsonLinesLogger, clock: Clock) :
-    EngineInput {
-    @Inject constructor(speaker: SpeechOutput, log: JsonLinesLogger) : this(speaker, log, SystemClock)
+class AppPriorityEngine internal constructor(
+    private val speaker: SpeechOutput,
+    private val log: JsonLinesLogger,
+    clock: Clock = SystemClock,
+    private val alertLogger: AlertLogger = FakeAlertLogger(),
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+) : EngineInput {
+    @Inject constructor(speaker: SpeechOutput, log: JsonLinesLogger, alertLogger: AlertLogger, scope: CoroutineScope) :
+        this(speaker, log, SystemClock, alertLogger, scope)
 
     private val lock = Any()
     private val engine = PriorityEngine(
@@ -44,6 +60,24 @@ class AppPriorityEngine internal constructor(private val speaker: SpeechOutput, 
         }
     )
     private val mutableDecisions = MutableStateFlow<List<DecisionRecord>>(emptyList())
+
+    // ponytail: drop-oldest buffer, so a stalled database loses old rows instead of blocking the engine.
+    private val pendingWrites = Channel<DecisionRecord>(PENDING_WRITES, BufferOverflow.DROP_OLDEST)
+    private var lastStored: DecisionRecord? = null
+
+    init {
+        scope.launch {
+            for (record in pendingWrites) {
+                try {
+                    alertLogger.record(record)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    log.log("engine", "alert_log_write_failed", fields = mapOf("error" to e.javaClass.simpleName))
+                }
+            }
+        }
+    }
 
     /** Engine decisions, oldest first, bounded by `decisionLogSize` in `config/engine.json`. */
     val decisions: StateFlow<List<DecisionRecord>> = mutableDecisions.asStateFlow()
@@ -83,11 +117,21 @@ class AppPriorityEngine internal constructor(private val speaker: SpeechOutput, 
             val current = engine.speakingNow ?: break
             engine.onUtteranceFinished(current.utteranceId)
         }
-        mutableDecisions.value = engine.decisions
+        val all = engine.decisions
+        mutableDecisions.value = all
+        // Records newer than the last one handed to the store. If that one already fell off the
+        // bounded list, every record still in it is newer.
+        val last = lastStored
+        val start = if (last == null) 0 else all.indexOfLast { it === last } + 1
+        for (i in start until all.size) pendingWrites.trySend(all[i])
+        if (all.isNotEmpty()) lastStored = all.last()
     }
 
     private companion object {
         /** More than the queue can ever hold; only guards against a speaker that misreports. */
         const val MAX_INSTANT_FINISHES = 16
+
+        /** Decisions waiting for the store; far more than one burst of events produces. */
+        const val PENDING_WRITES = 256
     }
 }

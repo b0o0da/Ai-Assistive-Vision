@@ -12,8 +12,11 @@ import avn.app.core.consent.ConsentGuard
 import avn.app.core.consent.ConsentManager
 import avn.app.core.logging.JsonLinesLogger
 import avn.app.data.AlertLogDao
+import avn.app.data.AlertLogger
 import avn.app.data.AvnDatabase
 import avn.app.data.KnownPeopleDao
+import avn.app.data.MIGRATION_1_2
+import avn.app.data.RoomAlertLogger
 import avn.app.data.SettingsDao
 import avn.app.data.api.ApiClient
 import avn.app.data.api.BackendClient
@@ -106,6 +109,10 @@ import kotlinx.coroutines.SupervisorJob
 abstract class ModulesModule {
     @Binds
     abstract fun engineInput(real: AppPriorityEngine): EngineInput
+
+    /** Storage, not a seam: always the Room store (WS03-05). Tests use FakeAlertLogger directly. */
+    @Binds
+    abstract fun alertLogger(real: RoomAlertLogger): AlertLogger
 
     @Binds
     abstract fun speechOutput(fake: FakeSpeaker): SpeechOutput
@@ -285,7 +292,7 @@ object DataModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): AvnDatabase =
-        Room.databaseBuilder(context, AvnDatabase::class.java, "avn.db").build()
+        Room.databaseBuilder(context, AvnDatabase::class.java, "avn.db").addMigrations(MIGRATION_1_2).build()
 
     @Provides
     fun settingsDao(db: AvnDatabase): SettingsDao = db.settings()
