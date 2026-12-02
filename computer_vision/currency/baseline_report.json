@@ -1,0 +1,106 @@
+{
+  "what": "WS09-04 decision baseline (colour histogram + grey thumbnail, logistic regression); not the WS09-03 model",
+  "train_dir_crops": 3979,
+  "test_dir_crops": 578,
+  "classes": [
+    "egp_10",
+    "egp_100",
+    "egp_20",
+    "egp_200",
+    "egp_5",
+    "egp_50"
+  ],
+  "accuracy": 0.6055,
+  "per_class": {
+    "egp_10": {
+      "precision": 0.7075,
+      "recall": 0.7075,
+      "f1": 0.7075,
+      "support": 106
+    },
+    "egp_100": {
+      "precision": 0.5102,
+      "recall": 0.641,
+      "f1": 0.5682,
+      "support": 78
+    },
+    "egp_20": {
+      "precision": 0.4167,
+      "recall": 0.396,
+      "f1": 0.4061,
+      "support": 101
+    },
+    "egp_200": {
+      "precision": 0.6979,
+      "recall": 0.7053,
+      "f1": 0.7016,
+      "support": 95
+    },
+    "egp_5": {
+      "precision": 0.6771,
+      "recall": 0.5603,
+      "f1": 0.6132,
+      "support": 116
+    },
+    "egp_50": {
+      "precision": 0.6163,
+      "recall": 0.6463,
+      "f1": 0.631,
+      "support": 82
+    }
+  },
+  "confusion": [
+    [
+      75,
+      4,
+      11,
+      5,
+      8,
+      3
+    ],
+    [
+      7,
+      50,
+      9,
+      2,
+      4,
+      6
+    ],
+    [
+      12,
+      24,
+      40,
+      6,
+      13,
+      6
+    ],
+    [
+      3,
+      4,
+      9,
+      67,
+      3,
+      9
+    ],
+    [
+      4,
+      13,
+      14,
+      11,
+      65,
+      9
+    ],
+    [
+      5,
+      3,
+      13,
+      5,
+      3,
+      53
+    ]
+  ],
+  "model_bytes": 26895,
+  "feature_dim": 544,
+  "train_seconds_laptop": 51.6,
+  "predict_ms_per_crop_laptop": 0.003
+}
