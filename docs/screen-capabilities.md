@@ -7,7 +7,7 @@ What screen reading can do, app by app. Filled in by WS-17/WS-18 as each app is 
 | Mock messaging app | (tests/mock_screens) | | | | | | | Fixture-based |
 | WhatsApp | com.whatsapp | | | | | | | Read-only; never send |
 | Facebook | com.facebook.katana | | | | | | | Post summary |
-| Third app (TD-007) | | | | | | | | |
+| Android Settings (TD-007) | com.android.settings | ✅ fixture + emulator | planned | planned | never (read-only) | | | Third app per TD-007; see docs/supported-apps.md |
 
 **Always blocked:** password fields, `FLAG_SECURE` windows, deny-listed packages (banking, wallets). Nothing from a blocked screen is read or sent.
 

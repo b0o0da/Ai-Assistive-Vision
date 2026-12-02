@@ -9,7 +9,7 @@ Each decision is also a row in the Notion "Technical Decisions" database. Record
 | TD-004 | Screenshot method | MediaProjection (per-session consent) vs AccessibilityService.takeScreenshot | Week 3 | Open: desk research in `TD-004-screenshot-path.md`, proposes takeScreenshot; device test pending |
 | TD-005 | Backend authentication | Per-install `X-API-Key` vs other schemes | Gate 1 | Decided: per-install key, 401/429 rules (contract 1.2.1); see `TD-005-backend-auth.md` |
 | TD-006 | Text destinations in `/route` (WS20-03) | Backend resolves text (e.g. "nearest pharmacy") inside the Maps proxy vs coordinates only | Gate 1 | Decided: backend resolves text server-side, `destination` stays a free string; see `TD-006-text-destinations.md` |
-| TD-007 | Third tested app for screen reading | e.g. Chrome (enables web reading) vs another app | Week 3 | Open |
+| TD-007 | Third tested app for screen reading | Android Settings vs Chrome vs Gmail vs Messages | Week 3 | Decided: Android Settings, read-only (Chrome fails stability; Gmail/Messages show personal data); see `TD-007-third-tested-app.md` |
 | TD-008 | Transcript schema and ActionPlan field names (AVN-35) | add Transcript schema (minor 1.1.0) / rename ActionPlan to Notion names (major 2.0.0) | Week 2 | Proposed, see `TD-008-transcript-schema.md` |
 | TD-009 | OCR interaction | Continuous OCR vs capture then read on request | — | Decided: on-demand capture/read flow; see `TD-009-on-demand-ocr-workflow.md` |
 | TD-010 | Failure-case fixtures (AVN-37) | 19 failure fixtures + 4 new mock `X-Mock-Scenario` values vs none | Week 2 | Decided: see `TD-010-failure-fixtures.md` |
