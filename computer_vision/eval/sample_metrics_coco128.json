@@ -1,0 +1,73 @@
+{
+  "confidence_threshold": 0.35,
+  "images": 128,
+  "inputs_sha256": "744ae3324ee52a1be9192a87327a8cf841cca9a6ccd8754893e56088955c0b9b",
+  "iou_threshold": 0.5,
+  "overall": {
+    "fn": 150,
+    "fp": 22,
+    "precision": 0.9113,
+    "recall": 0.6011,
+    "tp": 226
+  },
+  "per_class": {
+    "bench": {
+      "fn": 5,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 0.4444,
+      "support": 9,
+      "tp": 4
+    },
+    "chair": {
+      "fn": 19,
+      "fp": 8,
+      "precision": 0.6667,
+      "recall": 0.4571,
+      "support": 35,
+      "tp": 16
+    },
+    "fire hydrant": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "support": 0,
+      "tp": 0
+    },
+    "parking meter": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "support": 0,
+      "tp": 0
+    },
+    "person": {
+      "fn": 81,
+      "fp": 12,
+      "precision": 0.9351,
+      "recall": 0.6811,
+      "support": 254,
+      "tp": 173
+    },
+    "stop sign": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "support": 2,
+      "tp": 2
+    },
+    "transportation": {
+      "fn": 45,
+      "fp": 2,
+      "precision": 0.9394,
+      "recall": 0.4079,
+      "support": 76,
+      "tp": 31
+    }
+  },
+  "schema_version": "1.0",
+  "source": "onnx"
+}

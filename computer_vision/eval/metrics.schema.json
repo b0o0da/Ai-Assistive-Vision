@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "avn/computer_vision/eval/metrics.schema.json",
+  "title": "Detector eval metrics (WS05-08, run_eval.py)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "images", "inputs_sha256", "iou_threshold", "confidence_threshold", "source", "per_class", "overall"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "images": {"type": "integer", "minimum": 0},
+    "inputs_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "iou_threshold": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "confidence_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+    "source": {"enum": ["onnx", "predictions"]},
+    "per_class": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/counts"}
+    },
+    "overall": {"$ref": "#/$defs/counts"}
+  },
+  "$defs": {
+    "counts": {
+      "type": "object",
+      "required": ["tp", "fp", "fn", "precision", "recall"],
+      "properties": {
+        "tp": {"type": "integer", "minimum": 0},
+        "fp": {"type": "integer", "minimum": 0},
+        "fn": {"type": "integer", "minimum": 0},
+        "precision": {"type": "number", "minimum": 0, "maximum": 1},
+        "recall": {"type": "number", "minimum": 0, "maximum": 1},
+        "support": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}
