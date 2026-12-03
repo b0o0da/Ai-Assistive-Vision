@@ -5,7 +5,8 @@ No face images and no pretrained weights are used. The network is built from the
 the weight values. What this measures:
 
 - parameter count and TFLite file size (float32 and float16)
-- TFLite CPU latency on this machine for one 112x112 face (median, p95 over N runs after warm-up)
+- TFLite CPU latency of the float32 model on this machine for one 112x112 face (median and nearest-rank
+  p95 over N runs after warm-up)
 
 What it can NOT measure: accuracy, FAR or FRR (that needs licensed pretrained weights and consented faces),
 or the latency on the team phone (no phone yet). Inputs are random noise; nothing is stored except the
@@ -13,7 +14,7 @@ JSON report.
 
     python computer_vision/eval/face_model_cost.py -o face_model_cost.json [--runs 50]
 
-Needs TensorFlow 2.x and NumPy.
+Needs TensorFlow and NumPy at the versions pinned in computer_vision/export/requirements.txt.
 """
 
 from __future__ import annotations
@@ -21,8 +22,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import math
 import platform
-import tempfile
 import time
 from pathlib import Path
 
@@ -116,9 +117,10 @@ def run(runs: int = 50) -> dict:
         "params": int(model.count_params()),
         "tflite_fp32_bytes": len(fp32),
         "tflite_fp16_bytes": len(fp16),
+        "latency_model": "fp32",
         "latency_runs": runs,
         "latency_ms_median": round(times[len(times) // 2], 2),
-        "latency_ms_p95": round(times[int(len(times) * 0.95) - 1], 2),
+        "latency_ms_p95": round(times[math.ceil(len(times) * 0.95) - 1], 2),
         "latency_ms_max": round(times[-1], 2),
         "machine": f"{platform.system()} {platform.machine()}, {os.cpu_count()} logical CPUs, TFLite CPU, 4 threads",
         "tensorflow": tf.__version__,
