@@ -60,6 +60,13 @@ data class DetectorConfig(
          * Pothole detection is a SEPARATE model/config -- see [POTHOLE_DEFAULT] and
          * `detector_pothole.json` -- because COCO has no pothole class at all; this config's
          * `classes` intentionally excludes it.
+         *
+         * `couch`/`bed`/`dining table` added 2026-12-04: the model already emits these natively
+         * (stock COCO-80, see [labels]) -- un-filtering them for indoor use needed no retraining.
+         * Unlike `person`/`chair`/`vehicle`, they have no dedicated entry in `bands.json`, so they
+         * fall back to its generic `default` near/medium thresholds; not yet re-measured by
+         * `computer_vision/eval/compute_map.py` (that script's `avn_coco` ground truth only covers
+         * an 11-raw-class COCO subset that doesn't include these three).
          */
         val DEFAULT = DetectorConfig(
             modelAsset = "yolo11m_int8_coco_stock.onnx",
@@ -71,6 +78,9 @@ data class DetectorConfig(
                 "transportation",
                 "bench",
                 "chair",
+                "couch",
+                "bed",
+                "dining table",
                 "fire hydrant",
                 "stop sign",
                 "parking meter"

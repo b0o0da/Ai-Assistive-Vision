@@ -18,6 +18,9 @@ class DetectorConfigTest {
             "transportation",
             "bench",
             "chair",
+            "couch",
+            "bed",
+            "dining table",
             "fire hydrant",
             "stop sign",
             "parking meter"
